@@ -1,0 +1,1 @@
+- [Vibe-coded, no TDD](vibe-coded-no-tdd.md) — user checks localhost only; TDD/rubber-duck rules waived for this project

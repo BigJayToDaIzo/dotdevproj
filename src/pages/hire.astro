@@ -4,20 +4,27 @@ import AsciiArt from '../components/AsciiArt.astro';
 import CommandLine from '../components/CommandLine.astro';
 import TerminalInput from '../components/TerminalInput.astro';
 import { asciiArt, resume } from '../data/resume';
+import { Content as NerdResume } from '../data/nerd-resume.md';
 ---
 
 <Layout title="Hire Me" prompt="hire" description="Joseph Myers - Resume and Contact">
+  <div class="hire" data-active="tech">
   <!-- Terminal version (screen only) -->
   <div class="screen-only">
     <AsciiArt art={asciiArt.hire} color="yellow" />
 
+    <div class="tab-bar">
+      <button class="tab active" data-tab="tech">Tech</button>
+      <button class="tab" data-tab="nerd">Nerd</button>
+    </div>
+
     <div class="export-bar">
       <button id="export-pdf" class="export-button">
-        <span class="text-green">&gt;</span> Export to PDF
+        <span class="text-green">&gt;</span> <span id="export-label">Export tech resume to PDF</span>
       </button>
     </div>
 
-    <div class="resume">
+    <div class="resume tab-content active" id="tab-tech">
       <section class="resume-section">
         <CommandLine command="cat" args="header.txt" section="hire" />
         <div class="output">
@@ -115,6 +122,13 @@ import { asciiArt, resume } from '../data/resume';
       </section>
     </div>
 
+    <div class="tab-content" id="tab-nerd">
+      <CommandLine command="cat" args="nerd-resume.md" section="hire" />
+      <div class="output nerd-content">
+        <NerdResume />
+      </div>
+    </div>
+
     <TerminalInput section="hire" />
   </div>
 
@@ -193,10 +207,58 @@ import { asciiArt, resume } from '../data/resume';
       </div>
     </section>
   </div>
+
+  <!-- Print version of the nerd resume -->
+  <div class="print-only print-nerd">
+    <NerdResume />
+  </div>
+  </div>
 </Layout>
 
 <script>
+  const hire = document.querySelector<HTMLElement>('.hire');
+  const tabs = document.querySelectorAll<HTMLButtonElement>('.tab');
+  const panels = document.querySelectorAll<HTMLElement>('.tab-content');
   const exportButton = document.getElementById('export-pdf');
+  const exportLabel = document.getElementById('export-label');
+
+  const exportLabels: Record<string, string> = {
+    tech: 'Export tech resume to PDF',
+    nerd: 'Export nerd resume to PDF',
+  };
+  const printTitles: Record<string, string> = {
+    tech: 'Joseph Myers - Resume',
+    nerd: 'Joseph Myers - Nerd Resume',
+  };
+
+  function activate(name: string) {
+    const tab = name in exportLabels ? name : 'tech';
+    hire?.setAttribute('data-active', tab);
+    tabs.forEach((t) => t.classList.toggle('active', t.dataset.tab === tab));
+    panels.forEach((p) => p.classList.toggle('active', p.id === `tab-${tab}`));
+    if (exportLabel) exportLabel.textContent = exportLabels[tab];
+    return tab;
+  }
+
+  tabs.forEach((t) => {
+    t.addEventListener('click', () => {
+      const tab = activate(t.dataset.tab ?? 'tech');
+      history.replaceState(null, '', tab === 'tech' ? location.pathname : `#${tab}`);
+    });
+  });
+
+  // Deep link: /hire#nerd opens on the nerd tab
+  activate(location.hash.slice(1));
+
+  // Name the saved PDF after the active tab, then restore the page title
+  const pageTitle = document.title;
+  window.addEventListener('beforeprint', () => {
+    document.title = printTitles[hire?.dataset.active ?? 'tech'];
+  });
+  window.addEventListener('afterprint', () => {
+    document.title = pageTitle;
+  });
+
   exportButton?.addEventListener('click', () => {
     window.print();
   });
@@ -210,6 +272,86 @@ import { asciiArt, resume } from '../data/resume';
 
   .print-only {
     display: none;
+  }
+
+  .tab-bar {
+    display: flex;
+    gap: var(--space-xs);
+    margin-bottom: var(--space-lg);
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: var(--space-xs);
+  }
+
+  .tab {
+    background: none;
+    border: 1px solid transparent;
+    border-bottom: none;
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-sm);
+    padding: var(--space-xs) var(--space-md);
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s;
+  }
+
+  .tab:hover {
+    color: var(--text-primary);
+  }
+
+  .tab.active {
+    color: var(--syntax-green);
+    border-color: var(--border-color);
+    border-bottom: 1px solid var(--bg-primary);
+    margin-bottom: -1px;
+  }
+
+  .tab-content {
+    display: none;
+  }
+
+  .tab-content.active {
+    display: block;
+  }
+
+  /* Nerd resume markdown (screen) */
+  .nerd-content {
+    line-height: 1.8;
+  }
+
+  .nerd-content :global(h1),
+  .nerd-content :global(h2),
+  .nerd-content :global(h3) {
+    color: var(--syntax-yellow);
+    margin-top: var(--space-xl);
+    margin-bottom: var(--space-md);
+  }
+
+  .nerd-content :global(h1) {
+    font-size: var(--font-size-2xl);
+    margin-top: 0;
+  }
+  .nerd-content :global(h2) { font-size: var(--font-size-xl); }
+  .nerd-content :global(h3) { font-size: var(--font-size-lg); }
+
+  .nerd-content :global(p) {
+    margin-bottom: var(--space-md);
+    white-space: pre-line; /* keep the newline between an entry's title and blurb */
+  }
+
+  .nerd-content :global(strong) {
+    color: var(--syntax-green);
+    font-weight: 600;
+  }
+
+  .nerd-content :global(em) {
+    color: var(--syntax-purple);
+    font-style: italic;
+  }
+
+  .nerd-content :global(hr) {
+    border: none;
+    border-top: 1px solid var(--border-color);
+    margin: var(--space-xl) 0;
   }
 
   .export-bar {
@@ -345,6 +487,12 @@ import { asciiArt, resume } from '../data/resume';
       display: block !important;
     }
 
+    /* Only the active tab's document prints */
+    .hire[data-active="tech"] .print-nerd,
+    .hire[data-active="nerd"] .print-resume {
+      display: none !important;
+    }
+
     .print-resume {
       font-family: 'Georgia', 'Times New Roman', serif;
       font-size: 11pt;
@@ -454,6 +602,65 @@ import { asciiArt, resume } from '../data/resume';
       font-weight: bold;
       display: inline-block;
       min-width: 80pt;
+    }
+
+    /* Nerd resume (traditional layout, same look as the tech resume) */
+    .print-nerd {
+      font-family: 'Georgia', 'Times New Roman', serif;
+      font-size: 10.5pt;
+      line-height: 1.4;
+      color: #000;
+    }
+
+    .print-nerd :global(h1) {
+      font-size: 24pt;
+      font-weight: bold;
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: 1pt;
+      margin: 0 0 6pt 0;
+    }
+
+    .print-nerd :global(h1 + p) {
+      text-align: center;
+      font-style: italic;
+      padding-bottom: 12pt;
+      border-bottom: 2pt solid #000;
+      margin-bottom: 16pt;
+    }
+
+    .print-nerd :global(h2) {
+      font-size: 12pt;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 0.5pt;
+      border-bottom: 1pt solid #000;
+      padding-bottom: 4pt;
+      margin: 16pt 0 10pt 0;
+      break-after: avoid;
+    }
+
+    .print-nerd :global(h3) {
+      font-size: 11pt;
+      font-weight: bold;
+      margin: 12pt 0 6pt 0;
+      break-after: avoid;
+    }
+
+    .print-nerd :global(p) {
+      margin: 0 0 8pt 0;
+      white-space: pre-line;
+      orphans: 3;
+      widows: 3;
+      break-inside: avoid;
+    }
+
+    .print-nerd :global(strong) {
+      font-weight: bold;
+    }
+
+    .print-nerd :global(hr) {
+      display: none;
     }
   }
 </style>
