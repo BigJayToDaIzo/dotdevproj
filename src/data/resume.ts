@@ -53,7 +53,7 @@ export const resume: ResumeData = {
   experience: [
     {
       company: "Aria Cosmetic Surgery",
-      role: "CTO",
+      role: "Technology Manager",
       startDate: "Mar 2025",
       endDate: "Present",
       bullets: [
